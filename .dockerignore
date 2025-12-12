@@ -1,0 +1,14 @@
+venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+.git
+.gitignore
+.DS_Store
+.vscode
+.DOCKERIGNORE
+tests.sh
+README.md
