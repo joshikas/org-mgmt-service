@@ -1,40 +1,52 @@
-Organization Management Service
+Organization Management Service (FastAPI + MongoDB)
 
-A backend service built with FastAPI and MongoDB that supports creating and managing organizations using a multi-tenant architecture.
-Each organization receives its own dynamic MongoDB collection, while a Master Database stores global metadata and admin credentials.
+A backend service for creating and managing organizations in a multi-tenant architecture, using FastAPI and MongoDB.
 
-Features Implemented
-Core Functionalities
+Features
 
-Create an organization with a dedicated collection (org_<organization_name>)
+Create, update, delete organizations
 
-Store organization metadata in the Master Database
+Dynamic MongoDB collection creation: org_<organization_name>
 
-Create admin user with hashed password (pbkdf2_sha256)
+Secure admin account per organization
 
-Admin login with JWT authentication
+JWT-based authentication
 
-Get organization metadata
+Master database to store all organization metadata
 
-Update organization details and migrate data if name changes
+Simple, modular service architecture
 
-Delete organization with authentication
+Tech Stack
 
-Health check endpoints for routers
-API Endpoints
+FastAPI
 
-1.POST	/org/create	 Create a new organization and admin
-2.GET	/org/get	 Fetch organization metadata
-3.PUT	/org/update	 Update organization + migrate collection
-4.DELETE /org/delete Delete organization (JWT required)
-5.POST	/admin/login Authenticate admin and return JWT
-6.GET	/org/ping	 Organization router health check
-7.GET	/admin/ping	 Admin router health check
+MongoDB (with Motor async driver)
+
+JWT Authentication
+
+Passlib for secure password hashing
+
+Docker & Docker Compose
+
+How to Run (Docker)
+docker compose up -d
 
 
-Environment Setup
+Check running containers:
 
-Create a .env file in the project root:
+docker compose ps
+
+
+Application runs at:
+
+http://localhost:8001
+
+Run Locally (Without Docker)
+uvicorn main:app --reload --host 127.0.0.1 --port 8001
+
+📝 Environment Variables
+
+Create a .env file:
 
 MONGO_URI=mongodb://mongo:27017
 MASTER_DB=master_db
@@ -42,75 +54,57 @@ JWT_SECRET=<your-secret>
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 
+API Endpoints
+➤ Create Organization
 
-Generate a secure JWT secret:
+POST /org/create
 
-python - <<'EOF'
-import secrets; print(secrets.token_urlsafe(32))
-EOF
+Payload example:
+
+{
+  "organization_name": "acme",
+  "email": "admin@acme.com",
+  "password": "Secret1"
+}
+
+➤ Get Organization
+
+GET /org/get?organization_name=acme
+
+➤ Update Organization
+
+PUT /org/update
+
+➤ Delete Organization
+
+DELETE /org/delete
+Requires JWT token
+
+➤ Admin Login
+
+POST /admin/login
+
+{
+  "email": "admin@acme.com",
+  "password": "Secret1"
+}
 
 
-Install dependencies:
+Returns a JWT token.
 
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+API Docs
 
-Running With Docker (Recommended)
-Build and start the service:
-docker compose build
-docker compose up -d
+FastAPI auto-documentation:
 
-View logs:
-docker compose logs app --tail=100
-
-Check running containers:
-docker compose ps
-
-Running Locally (Without Docker)
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
-
-API Testing Examples
-Create Organization
-curl -X POST "http://localhost:8001/org/create" \
-  -H "Content-Type: application/json" \
-  -d '{"organization_name":"acme","email":"admin@acme.com","password":"Secret1"}'
-
-Admin Login
-curl -X POST "http://localhost:8001/admin/login" \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@acme.com","password":"Secret1"}'
-
-OpenAPI Documentation
-
-Visit:
 http://localhost:8001/docs
 
-High-Level Architecture Diagram
-                  ┌──────────────────────┐
-                  │     FastAPI App      │
-                  └─────────┬────────────┘
-                            │
-                            ▼
-              ┌────────────────────────────┐
-              │       Master Database       │
-              └─────────┬───────────┬──────┘
-                        │           │
-                        ▼           ▼
-            ┌────────────────┐   ┌────────────────┐
-            │ org_acme       │   │ org_xyz        │
-            └────────────────┘   └────────────────┘
-
-Design Notes
-
-Each organization receives its own collection → Clean multi-tenant isolation
-
-Central metadata registry in Master DB → Simple scaling and management
-
-JWT-based authentication → Secure access control
-
-Password hashing with Passlib → Safe credential storage
-
-Async MongoDB driver (Motor) → High concurrency
-
-Routers + Services structure → Easy to maintain and extend
+Project Structure
+app/
+ ├── routers/
+ ├── services/
+ ├── models.py
+ ├── auth.py
+ ├── db.py
+main.py
+Dockerfile
+docker-compose.yml
